@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário Ultra Customizável — Avançado</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        /* CSS fornecido */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #222;
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 1fr 420px;
+        }
+
+        .container {
+            background: #fff;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        header h1 {
+            font-size: 22px;
+            margin-bottom: 6px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .form-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input,
+        select,
+        textarea {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid #e6e6e6;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+
+        .small {
+            width: 90px;
+        }
+
+        .btn {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .btn.ghost {
+            background: #f0f0f0;
+        }
+
+        .btn.danger {
+            background: #ff6b6b;
+            color: #fff;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .side {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            padding: 12px;
+            border-radius: 8px;
+            background: #fafafa;
+            border: 1px solid #f0f0f0;
+        }
+
+        .data-section {
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            background: #fff;
+            border: 1px solid #e6e6e6;
+            padding: 6px 8px;
+            border-radius: 999px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 1000px) {
+            .wrap {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrap">
+        <div class="container">
+            <header>
+                <h1>📋 Formulário Ultra Customizável — Avançado</h1>
+                <p>Campos dinâmicos, regras condicionais, persistência, export (CSV / Excel / PDF), buscar, filtros e painel.</p>
+            </header>
+
+            <section class="form-area">
+                <form id="dataForm"></form>
+                <div class="controls">
+                    <button id="addFieldBtn" class="btn ghost">➕ Adicionar Campo</button>
+                    <button id="saveFieldsBtn" class="btn ghost">💾 Salvar Campos (local)</button>
+                    <button id="resetFieldsBtn" class="btn danger">🧹 Resetar Campos</button>
+                    <button id="submitBtn" class="btn primary">✉️ Enviar Dados</button>
+                    <button id="exportCsvBtn" class="btn ghost">⬇️ Exportar CSV/Excel</button>
+                    <button id="exportPdfBtn" class="btn ghost">⬇️ Exportar PDF</button>
+                    <button id="openSheetBtn" class="btn ghost">📊 Abrir Planilha</button>
+                </div>
+                <p id="msg" class="card" style="display:none;"></p>
+
+                <div class="card">
+                    <strong>Ajuda rápida — adicionar campo</strong>
+                    <p style="font-size:13px;color:#555;margin-top:6px;">Ao clicar em <em>Adicionar Campo</em>, você definirá: nome, tipo (text, email, number, textarea, select), opções (para select), se é obrigatório e se é condicional (depende do valor de outro campo).</p>
+                </div>
+
+                <div class="card data-section">
+                    <h3 style="margin-bottom:8px">🔎 Buscar e Filtrar</h3>
+                    <div class="search-row">
+                        <input id="searchInput" placeholder="Pesquisar qualquer texto..." />
+                        <select id="filterField" class="small">
+                            <option value="">Filtrar campo...</option>
+                        </select>
+                        <input id="filterValue" class="small" placeholder="Valor do filtro" />
+                        <button id="applyFilter" class="btn ghost small">Aplicar</button>
+                        <button id="clearFilter" class="btn ghost small">Limpar</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="side">
+            <div class="container">
+                <header>
+                    <h1>📊 Painel</h1>
+                    <p>Total envios: <span id="counterTotal">0</span></p>
+                    <p>Último envio: <span id="counterLast">--</span></p>
+                    <p>Campos ativos: <span id="counterFields">0</span></p>
+                </header>
+            </div>
+
+            <div class="card">
+                <h4>📁 Dados (amostra)</h4>
+                <div style="max-height:360px;overflow:auto;margin-top:8px;">
+                    <table id="dataTable">
+                        <thead id="tableHead"></thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>⚙️ Opções</h4>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                    <button id="exportAllLocalBtn" class="btn ghost">Exportar (local)</button>
+                    <button id="clearLocalBtn" class="btn danger">Limpar dados locais</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --------------------------
+        // Configurações
+        // --------------------------
+        const scriptURL = "https://script.google.com/macros/s/AKfycbxSUsVkeLNbL787ZetPgIYDpAOD-HuwWY7_tnUXFjV2c4FL89yToAdw/exec"; // URL de Exemplo, ajuste para a sua.
+        // Chaves no localStorage
+        const LS_FIELDS = 'customForm_fields_v2';
+        const LS_SUBS = 'customForm_submissions_v2';
+
+        // Elementos
+        const form = document.getElementById('dataForm');
+        const addFieldBtn = document.getElementById('addFieldBtn');
+        const saveFieldsBtn = document.getElementById('saveFieldsBtn');
+        const resetFieldsBtn = document.getElementById('resetFieldsBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const msg = document.getElementById('msg');
+        const tableHead = document.getElementById('tableHead');
+        const tableBody = document.getElementById('tableBody');
+        const counterTotal = document.getElementById('counterTotal');
+        const counterLast = document.getElementById('counterLast');
+        const counterFields = document.getElementById('counterFields');
+        const searchInput = document.getElementById('searchInput');
+        const filterField = document.getElementById('filterField');
+        const filterValue = document.getElementById('filterValue');
+        const applyFilter = document.getElementById('applyFilter');
+        const clearFilter = document.getElementById('clearFilter');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        const openSheetBtn = document.getElementById('openSheetBtn');
+        const exportAllLocalBtn = document.getElementById('exportAllLocalBtn');
+        const clearLocalBtn = document.getElementById('clearLocalBtn');
+
+        // Estado
+        let fields = [];
+        let submissions = [];
+        let activeFilter = null;
+
+        // --------------------------
+        // Utilitários
+        // --------------------------
+        function showMessage(text, type = 'info') {
+            msg.style.display = 'block';
+            msg.textContent = text;
+            msg.style.borderLeft = type === 'error' ? '4px solid #e74c3c' : type === 'success' ? '4px solid #27ae60' : '4px solid #3498db';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 5000);
+        }
+
+        function saveFieldsToStorage() {
+            localStorage.setItem(LS_FIELDS, JSON.stringify(fields));
+        }
+
+        function loadFieldsFromStorage() {
+            try {
+                const f = JSON.parse(localStorage.getItem(LS_FIELDS));
+                if (Array.isArray(f)) fields = f;
+            } catch (e) {
+                fields = [];
+            }
+        }
+
+        function saveSubsToStorage() {
+            localStorage.setItem(LS_SUBS, JSON.stringify(submissions));
+        }
+
+        function loadSubsFromStorage() {
+            try {
+                const s = JSON.parse(localStorage.getItem(LS_SUBS));
+                if (Array.isArray(s)) submissions = s;
+            } catch (e) {
+                submissions = [];
+            }
+        }
+
+        function formatDate(d) {
+            if (!d) return '--';
+            return new Date(d).toLocaleString('pt-BR');
+        }
+
+        // --------------------------
+        // Renderers
+        // --------------------------
+        function renderForm() {
+            form.innerHTML = '';
+            fields.forEach((f, idx) => {
+                // respeitar condicionais
+                const wrapper = document.createElement('div');
+                wrapper.className = 'form-group';
+                wrapper.dataset.name = f.name;
+
+                const label = document.createElement('label');
+                label.style.width = '160px';
+                label.textContent = f.name + (f.required ? ' *' : '');
+
+                const input = f.type === 'textarea' ? document.createElement('textarea') : document.createElement('input');
+                input.name = f.name;
+                input.placeholder = f.name;
+                input.required = !!f.required;
+                if (f.type !== 'textarea') input.type = f.type || 'text';
+
+                if (f.type === 'select') {
+                    const sel = document.createElement('select');
+                    sel.name = f.name;
+                    sel.required = !!f.required;
+                    const ops = (f.options || '').split('|').map(s => s.trim()).filter(Boolean);
+                    ops.forEach(o => {
+                        const opt = document.createElement('option');
+                        opt.value = o;
+                        opt.textContent = o;
+                        sel.appendChild(opt);
+                    });
+                    wrapper.appendChild(label);
+                    wrapper.appendChild(sel);
+                } else {
+                    wrapper.appendChild(label);
+                    wrapper.appendChild(input);
+                }
+
+                // remover
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn danger';
+                removeBtn.style.width = '56px';
+                removeBtn.textContent = '🗑️';
+                removeBtn.onclick = () => {
+                    if (confirm('Remover campo "' + f.name + '"?')) {
+                        fields.splice(idx, 1);
+                        persistAndRender();
+                    }
+                };
+                wrapper.appendChild(removeBtn);
+
+                // configura condicional: se houver, armazenar attrs
+                if (f.conditional && f.conditional.field) {
+                    wrapper.dataset.conditionalField = f.conditional.field;
+                    wrapper.dataset.conditionalValue = f.conditional.value;
+                }
+
+                form.appendChild(wrapper);
+            });
+
+            // atualizar contadores e selects
+            counterFields.textContent = fields.length;
+            populateFilterOptions();
+            // Trigger the conditional reactivity check to show/hide fields initially
+            document.dispatchEvent(new Event('input'));
+        }
+
+        function renderTable(filter = null, search = null) {
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            if (submissions.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="100%" class="empty">Nenhum dado enviado ainda</td></tr>';
+                return;
+            }
+
+            // calcular colunas (usar campos atuais + data)
+            const cols = fields.map(f => f.name);
+            if (cols.indexOf('Data/Hora') === -1) cols.push('Data/Hora');
+
+            // head
+            const trHead = document.createElement('tr');
+            cols.forEach(c => {
+                const th = document.createElement('th');
+                th.textContent = c;
+                trHead.appendChild(th);
+            });
+            tableHead.appendChild(trHead);
+
+            // rows (filtrar se necessário)
+            let rows = submissions.slice().reverse();
+
+            if (filter && filter.field) {
+                rows = rows.filter(r => (r[filter.field] || '').toString().toLowerCase().includes((filter.value || '').toString().toLowerCase()));
+            }
+
+            if (search) {
+                const q = search.toLowerCase();
+                rows = rows.filter(r => Object.values(r).some(v => (v || '').toString().toLowerCase().includes(q)));
+            }
+
+            if (rows.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="100%" class="empty">Nenhum resultado</td></tr>';
+                return;
+            }
+
+            rows.forEach(item => {
+                const tr = document.createElement('tr');
+                cols.forEach(c => {
+                    const td = document.createElement('td');
+                    td.textContent = item[c] || '';
+                    tr.appendChild(td);
+                });
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // --------------------------
+        // Funções principais
+        // --------------------------
+        function persistAndRender() {
+            saveFieldsToStorage();
+            renderForm();
+            renderTable(activeFilter, searchInput.value.trim());
+        }
+
+        addFieldBtn.onclick = () => {
+            const name = prompt('Nome do campo: (ex: Nome, CPF, Placa)');
+            if (!name) return;
+            const type = prompt('Tipo do campo (text, email, number, textarea, select):', 'text') || 'text';
+            let options = '';
+            if (type === 'select') options = prompt('Digite as opções separadas por | (ex: Sim|Não|Talvez):', 'Sim|Não') || '';
+            const required = confirm('Obrigatório? (OK = Sim)');
+
+            // condicional
+            let conditional = null;
+            if (confirm('Campo condicional? (OK = Sim) — aparecerá somente se outro campo tiver um valor específico)')) {
+                if (fields.length === 0) {
+                    alert('Não há outros campos para depender. Crie primeiro o campo que será usado como dependência.');
+                }
+                const depField = prompt('Nome do campo que controla a visibilidade (exatamente como foi criado):');
+                const depValue = prompt('Valor que torna este campo visível (ex: Sim):');
+
+                // Garante que o campo de dependência existe
+                if (depField && depValue && fields.some(f => f.name === depField)) {
+                    conditional = {
+                        field: depField,
+                        value: depValue
+                    };
+                } else if (depField && depValue) {
+                    alert(`O campo de dependência "${depField}" não existe. O campo será criado sem condicional.`);
+                }
+            }
+
+            fields.push({
+                name,
+                type,
+                options,
+                required,
+                conditional
+            });
+            persistAndRender();
+        };
+
+        saveFieldsBtn.onclick = () => {
+            saveFieldsToStorage();
+            showMessage('Campos salvos localmente.', 'success');
+        };
+
+        resetFieldsBtn.onclick = () => {
+            if (confirm('Resetar todos os campos para o padrão (Nome e Email)?')) {
+                fields = [{
+                    name: 'Nome',
+                    type: 'text',
+                    required: true
+                }, {
+                    name: 'Email',
+                    type: 'email',
+                    required: false
+                }];
+                persistAndRender();
+                saveFieldsToStorage();
+                showMessage('Campos resetados.', 'info');
+            }
+        };
+
+        submitBtn.onclick = async (e) => {
+            e.preventDefault();
+
+            // build payload
+            const data = {};
+            let ok = true;
+            let formElements = {};
+
+            // Collect all input values, respecting visibility
+            fields.forEach(f => {
+                const el = document.querySelector('[name="' + f.name + '"]');
+                if (!el) return;
+
+                const wrapper = Array.from(form.children).find(ch => ch.dataset && ch.dataset.name === f.name);
+
+                // Check for conditional visibility
+                let isVisible = true;
+                if (f.conditional && f.conditional.field) {
+                    const depEl = document.querySelector('[name="' + f.conditional.field + '"]');
+                    const depVal = depEl ? (depEl.value || '') : '';
+                    if (depVal.toString() !== f.conditional.value.toString()) {
+                        isVisible = false;
+                    }
+                }
+
+                // Skip if not visible
+                if (!isVisible) return;
+
+                // Check required only for visible fields
+                if (el.required && !el.value) {
+                    ok = false;
+                }
+
+                data[f.name] = el.value || '';
+                formElements[f.name] = el;
+            });
+
+            if (!ok) {
+                showMessage('⚠️ Preencha os campos obrigatórios visíveis.', 'error');
+                return;
+            }
+
+            // adicionar data/hora
+            data['Data/Hora'] = new Date().toISOString();
+
+            // salvar local
+            submissions.push(data);
+            saveSubsToStorage();
+            updateCounters();
+            renderTable(activeFilter, searchInput.value.trim());
+            showMessage('✅ Dados salvos localmente e exibidos abaixo.', 'success');
+
+            // tentar enviar para Google Apps Script (sem-cors pode não retornar JSON)
+            try {
+                const formData = new FormData();
+                Object.entries(data).forEach(([k, v]) => formData.append(k, v));
+
+                // A URL no código original está desativada, usei um placeholder. 
+                // Se estiver usando o Apps Script, o modo 'no-cors' é necessário.
+                await fetch(scriptURL, {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'no-cors' // Necessário para evitar erros CORS no Apps Script
+                });
+                showMessage('✅ Tentativa de envio para Google Sheets (sem-cors).', 'success');
+            } catch (err) {
+                console.error('Erro envio:', err);
+                showMessage('❌ Erro ao enviar para Google Sheets (ver console).', 'error');
+            }
+
+            // limpar inputs visíveis
+            form.querySelectorAll('input, textarea, select').forEach(i => i.value = '');
+        };
+
+        // --------------------------
+        // Carregar / Inicializar
+        // --------------------------
+        function init() {
+            loadFieldsFromStorage();
+            loadSubsFromStorage();
+            if (!fields || fields.length === 0) {
+                fields = [{
+                    name: 'Nome',
+                    type: 'text',
+                    required: true
+                }, {
+                    name: 'Email',
+                    type: 'email',
+                    required: false
+                }];
+            }
+            renderForm();
+            renderTable();
+            updateCounters();
+            setupReactivity();
+        }
+
+        function updateCounters() {
+            counterTotal.textContent = submissions.length;
+            counterLast.textContent = submissions.length ? formatDate(submissions[submissions.length - 1]['Data/Hora']) : '--';
+        }
+
+        // --------------------------
+        // Filtros / Busca
+        // --------------------------
+        function populateFilterOptions() {
+            filterField.innerHTML = '<option value="">Filtrar campo...</option>';
+            fields.forEach(f => {
+                const opt = document.createElement('option');
+                opt.value = f.name;
+                opt.textContent = f.name;
+                filterField.appendChild(opt);
+            });
+        }
+
+        applyFilter.onclick = () => {
+            const f = filterField.value;
+            const v = filterValue.value.trim();
+            if (!f || !v) {
+                showMessage('Selecione campo e valor para filtrar.', 'error');
+                return;
+            }
+            activeFilter = {
+                field: f,
+                value: v
+            };
+            renderTable(activeFilter, searchInput.value.trim());
+            showMessage('Filtro aplicado.', 'info');
+        };
+
+        clearFilter.onclick = () => {
+            activeFilter = null;
+            filterField.value = '';
+            filterValue.value = '';
+            renderTable(null, searchInput.value.trim());
+            showMessage('Filtro limpo.', 'info');
+        };
+
+        searchInput.oninput = () => {
+            renderTable(activeFilter, searchInput.value.trim());
+        };
+
+        // --------------------------
+        // Exportações
+        // --------------------------
+        function toCSV(rows) {
+            if (!rows || rows.length === 0) return '';
+            const cols = Object.keys(rows[0]);
+            const esc = v => '"' + (v || '').toString().replace(/"/g, '""') + '"';
+            const header = cols.map(esc).join(',');
+            const lines = rows.map(r => cols.map(c => esc(r[c] || '')).join(','));
+            return [header].concat(lines).join('\n');
+        }
+
+        exportCsvBtn.onclick = () => {
+            // export current view
+            let rows = submissions.slice().reverse(); // reverter para ordem de exibição
+
+            if (activeFilter) rows = rows.filter(r => (r[activeFilter.field] || '').toString().toLowerCase().includes(activeFilter.value.toLowerCase()));
+            if (searchInput.value) rows = rows.filter(r => Object.values(r).some(v => (v || '').toString().toLowerCase().includes(searchInput.value.toLowerCase())));
+
+            if (rows.length === 0) {
+                showMessage('Nenhum dado para exportar.', 'error');
+                return;
+            }
+
+            const csv = toCSV(rows.slice().reverse()); // reverter de volta para ordem de salvamento no CSV
+            const blob = new Blob([csv], {
+                type: 'text/csv;charset=utf-8;'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'export_dados.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showMessage('⬇️ CSV/Excel gerado.', 'success');
+        };
+
+        exportAllLocalBtn.onclick = () => {
+             // Exporta todos os dados salvos localmente, ignorando filtros/busca
+            if (submissions.length === 0) {
+                showMessage('Nenhum dado local para exportar.', 'error');
+                return;
+            }
+
+            const csv = toCSV(submissions);
+            const blob = new Blob([csv], {
+                type: 'text/csv;charset=utf-8;'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'export_todos_dados_locais.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showMessage('⬇️ CSV de todos os dados locais gerado.', 'success');
+        };
+
+        exportPdfBtn.onclick = () => {
+            // export current view
+            let rows = submissions.slice().reverse();
+
+            if (activeFilter) rows = rows.filter(r => (r[activeFilter.field] || '').toString().toLowerCase().includes(activeFilter.value.toLowerCase()));
+            if (searchInput.value) rows = rows.filter(r => Object.values(r).some(v => (v || '').toString().toLowerCase().includes(searchInput.value.toLowerCase())));
+
+
+            if (rows.length === 0) {
+                showMessage('Nenhum dado para exportar.', 'error');
+                return;
+            }
+
+            // Requer as CDNs no <head> para que window.jspdf e .autoTable existam
+            if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
+                showMessage('❌ Erro: jsPDF não carregado. Verifique as tags <script> no <head>.', 'error');
+                return;
+            }
+
+            // coluna order
+            const cols = Object.keys(rows[0]);
+
+            // Inicializa jsPDF com o namespace correto
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const head = [cols];
+            const body = rows.map(r => cols.map(c => r[c] || ''));
+
+            doc.autoTable({
+                head,
+                body,
+                startY: 10,
+                styles: {
+                    fontSize: 8
+                }
+            });
+            doc.save('export_dados_filtrados.pdf');
+            showMessage('⬇️ PDF gerado.', 'success');
+        };
+
+        // --------------------------
+        // Limpar / abrir planilha
+        // --------------------------
+        openSheetBtn.onclick = () => {
+            // URL de exemplo de planilha do Google Sheets, altere para a sua.
+            window.open('https://docs.google.com/spreadsheets/d/15-XnHRyT30H2h6DBr2kWi1-Th_LfhkamQtLrlKs7DSg/edit', '_blank');
+        };
+
+        clearLocalBtn.onclick = () => {
+            if (confirm('Limpar todos os dados locais (envios)? Isso não afeta os campos. Essa ação é irreversível.')) {
+                submissions = [];
+                saveSubsToStorage();
+                renderTable();
+                updateCounters();
+                showMessage('Dados locais limpos.', 'info');
+            }
+        };
+
+        // --------------------------
+        // Reatividade condicional simples
+        // --------------------------
+        function setupReactivity() {
+            // adicionar listener para mudanças em qualquer input para atualizar visibilidade de condicionais
+            document.addEventListener('input', () => {
+                fields.forEach(f => {
+                    if (f.conditional && f.conditional.field) {
+                        const depEl = document.querySelector('[name="' + f.conditional.field + '"]');
+                        // Busca o wrapper do campo condicional pelo atributo data-name
+                        const targetWrapper = Array.from(form.children).find(ch => ch.dataset && ch.dataset.name === f.name);
+
+                        if (!targetWrapper) return;
+
+                        const depVal = depEl ? (depEl.value || '') : '';
+
+                        if (depVal.toString() === f.conditional.value.toString()) {
+                            targetWrapper.style.display = ''; // Mostra o campo
+                            // Se o campo for um input/select/textarea, torna-o required se for o caso
+                            const fieldEl = targetWrapper.querySelector('input, select, textarea');
+                            if (fieldEl && f.required) fieldEl.required = true;
+                        } else {
+                            targetWrapper.style.display = 'none'; // Oculta o campo
+                             // Se oculto, remove o required e limpa o valor para não travar o submit
+                            const fieldEl = targetWrapper.querySelector('input, select, textarea');
+                            if (fieldEl) {
+                                fieldEl.required = false;
+                                fieldEl.value = '';
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        // --------------------------
+        // Inicializar tudo
+        // --------------------------
+        init();
+
+        // salvar automaticamente quando sair
+        window.addEventListener('beforeunload', () => {
+            saveFieldsToStorage();
+            saveSubsToStorage();
+        });
+    </script>
+</body>
+</html>
